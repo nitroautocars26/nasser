@@ -500,7 +500,7 @@ dialog:focus{outline:none}
 
 <dialog id="giftSheet"><form class="sh" id="gfm" novalidate>
   <h3 id="gfTitle">إضافة هدية</h3>
-  <div class="fld"><label for="gGiver">اسم المُهدي</label><input class="in" id="gGiver" maxlength="60" placeholder="مثلًا: خالة نجد" autocomplete="off"><div class="quick" id="gGivers"></div></div>
+  <div class="fld"><label for="gGiver">اسم المُهدي</label><input class="in" id="gGiver" maxlength="60" placeholder="مثلًا: خالة نجد" autocomplete="off"></div>
   <div class="fld"><span class="lb">لمن الهدية؟</span><div class="seg" id="gFor">
     <label class="pill"><input type="radio" name="gto" value="nasser" checked><span>ناصر</span></label>
     <label class="pill"><input type="radio" name="gto" value="mom"><span>أم ناصر</span></label></div></div>
@@ -1137,7 +1137,6 @@ function openMed(m){
   $('#medSheet').showModal();
 }
 $('#addMed').onclick=()=>openMed();
-$('#gGivers').onclick=e=>{const b=e.target.closest('[data-giver]');if(b){$('#gGiver').value=b.dataset.giver;$('#gGiver').focus()}};
 $('#mdf').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=$('#mdName').value.trim();if(!name){$('#mdErr').textContent='اكتبوا اسم الدواء.';return}
@@ -1291,7 +1290,6 @@ function renderGifts(){
   const all=[...gifts].sort((a,b)=>b.at-a.at||(b.created||0)-(a.created||0));
   const givers=[...new Set(all.map(g=>(g.giver||'').trim()).filter(Boolean))];
   $('#giftSum').textContent=all.length?`${giftCount(all.length)} من ${giverCount(givers.length)}`:'';
-  $('#gGivers').innerHTML=givers.slice(0,8).map(g=>`<button type="button" data-giver="${esc(g)}">${esc(g)}</button>`).join('');
   const list=gFilter==='fav'?all.filter(isFav):gFilter==='mom'?all.filter(g=>g.to==='mom'):gFilter==='nasser'?all.filter(g=>g.to!=='mom'):all;
   if(!list.length&&(gFilter==='mom'||gFilter==='nasser')&&all.length){el.innerHTML=`<div class="list" style="margin-top:16px"><div class="empty"><b>لا توجد هدايا ${gFilter==='mom'?'لأم ناصر':'لناصر'} بعد</b>اختاروا «لمن الهدية؟» عند إضافة هدية.</div></div>`;return}
   if(!list.length){el.innerHTML=gFilter==='fav'&&all.length?'<div class="list" style="margin-top:16px"><div class="empty"><b>لا توجد هدايا مفضلة بعد</b>اضغطوا النجمة بجانب أي هدية لتظهر هنا.</div></div>':'<div class="list" style="margin-top:16px"><div class="empty"><b>لا توجد هدايا بعد</b>سجّلوا أول هدية وصلت لنصوري من زر «إضافة هدية».</div></div>';return}
