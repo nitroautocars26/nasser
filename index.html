@@ -223,7 +223,9 @@ dialog:focus{outline:none}
 .rx[aria-pressed=true]{color:var(--wine)}.rx[aria-pressed=true] svg{fill:currentColor}
 .likers{font-size:14px;color:var(--mute);margin:6px 0 0}
 .mrb{display:flex;gap:6px}
-.lkn{display:flex;align-items:center;gap:6px;margin:0 6px 4px;font-size:14px;color:var(--mute)}
+.lkn{display:flex;align-items:center;gap:6px;width:calc(100% - 12px);margin:0 6px 4px;padding:6px 0;border:0;background:none;text-align:start;font-size:14px;color:var(--mute)}
+.lkn b{margin-inline-start:auto;flex:none;color:var(--wine);font-size:13px}
+.lkl{list-style:none;margin:8px 0 0;padding:0}.lkl li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-weight:600}.lkl li:last-child{border-bottom:0}.lkl li svg{width:18px;height:18px;color:var(--wine);fill:currentColor}.lkl small{margin-inline-start:auto;color:var(--mute);font-weight:400;font-size:13px}
 .lkn svg{width:15px;height:15px;flex:none;color:var(--wine);fill:currentColor}
 .lkn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lcm{display:block;width:100%;text-align:start;border:0;background:var(--sand);border-radius:14px;padding:8px 12px;margin:2px 0 6px;color:var(--ink);font-size:14px}
@@ -503,6 +505,8 @@ dialog:focus{outline:none}
 <dialog id="party"><div class="pty" id="ptyBox"><div class="conf" id="conf" aria-hidden="true"></div>
   <div class="pin"><p class="pk" id="ptyK"></p><h3 id="ptyH"></h3><p id="ptyP"></p>
   <div class="acts2"><button class="btn" type="button" id="ptyGo">أضيفوا ذكرى لهذه المناسبة</button><button class="btn ghost" type="button" data-close>إغلاق</button></div></div></div></dialog>
+
+<dialog id="likersD"><div class="sh"><h3 id="lkT"></h3><ul class="lkl" id="lkL"></ul><div class="acts2"><button class="btn ghost" type="button" data-close>إغلاق</button></div></div></dialog>
 
 <dialog id="memView"><div id="mvBody"></div></dialog>
 
@@ -907,7 +911,7 @@ const likeId=id=>id+'__'+encodeURIComponent(me||'').replace(/%/g,'_').slice(0,20
 function rxRow(id){const L=likesOf(id),n=L.length,c=cmsOf(id).length,mine=!!me&&L.some(l=>l.by===me);
   const C=cmsOf(id),lc=C[C.length-1];
   const names=L.map(l=>l.by),nm=names.length<=3?names.join('، '):names.slice(0,2).join('، ')+' و'+N(names.length-2)+' غيرهم';
-  return`<div class="mrx"><div class="mrb"><button type="button" class="rx" data-like="${esc(id)}" aria-pressed="${mine}" aria-label="${mine?'إلغاء الإعجاب':'إعجاب'}">${HEART}${n?N(n):''}</button><button type="button" class="rx" data-cm="${esc(id)}" aria-label="التعليقات">${BUBBLE}${c?N(c):''}</button></div>${n?`<p class="lkn">${HEART}<span>${esc(nm)}</span></p>`:''}${lc?`<button type="button" class="lcm" data-cm="${esc(id)}"><span class="t"><b>${esc(lc.by)}</b> ${esc(lc.text)}</span>${c>1?`<span class="more">عرض التعليقات كلها (${N(c)})</span>`:''}</button>`:''}</div>`}
+  return`<div class="mrx"><div class="mrb"><button type="button" class="rx" data-like="${esc(id)}" aria-pressed="${mine}" aria-label="${mine?'إلغاء الإعجاب':'إعجاب'}">${HEART}${n?N(n):''}</button><button type="button" class="rx" data-cm="${esc(id)}" aria-label="التعليقات">${BUBBLE}${c?N(c):''}</button></div>${n?`<button type="button" class="lkn" data-likers="${esc(id)}">${HEART}<span>${esc(nm)}</span>${n>3?'<b>عرض الكل</b>':''}</button>`:''}${lc?`<button type="button" class="lcm" data-cm="${esc(id)}"><span class="t"><b>${esc(lc.by)}</b> ${esc(lc.text)}</span>${c>1?`<span class="more">عرض التعليقات كلها (${N(c)})</span>`:''}</button>`:''}</div>`}
 function rxSub(){
   db.collection('memLikes').onSnapshot(s=>{likes=s.docs.map(d=>d.data());renderMems();drawRx()},()=>{});
   db.collection('memComments').onSnapshot(s=>{comments=s.docs.map(d=>{const x=d.data();return{...x,id:x.id||d.id}});renderMems();drawRx()},()=>{});
@@ -920,7 +924,7 @@ function toggleLike(id){
   else{const o={memory:id,by:me,at:Date.now()};likes.push(o);db.doc('memLikes/'+lid).set(o)}
   renderMems();drawRx();
 }
-const likersText=L=>{const n=L.map(l=>l.by);if(!n.length)return'';return'الإعجابات: '+(n.length<=4?n.join('، '):n.slice(0,3).join('، ')+' و'+N(n.length-3)+' غيرهم')};
+const likersText=L=>{const n=L.map(l=>l.by);if(!n.length)return'';return'أعجب بها: '+n.join('، ')};
 function drawRx(){
   if(!viewId||!$('#memView').open)return;
   const el=$('#mvRx');if(!el)return;
@@ -942,6 +946,7 @@ async function sendComment(){
 }
 document.addEventListener('click',e=>{
   const lk=e.target.closest('[data-like]');if(lk){e.stopPropagation();toggleLike(lk.dataset.like);return}
+  const lkB=e.target.closest('[data-likers]');if(lkB){e.stopPropagation();const L=likesOf(lkB.dataset.likers).slice().sort((a,b)=>(b.at||0)-(a.at||0));$('#lkT').textContent='أعجب بها '+(L.length===1?'شخص واحد':L.length===2?'شخصان':N(L.length)+(L.length<=10?' أشخاص':' شخصًا'));$('#lkL').innerHTML=L.map(l=>`<li>${HEART}${esc(l.by)}${l.at?`<small>${new Date(l.at).toLocaleDateString('ar-SA-u-nu-arab-ca-gregory',{day:'numeric',month:'long'})}</small>`:''}</li>`).join('');$('#likersD').showModal();return}
   const cm=e.target.closest('[data-cm]');if(cm){e.stopPropagation();const m=mems.find(x=>x.id===cm.dataset.cm);if(m){viewMem(m);setTimeout(()=>{const i=$('#cmIn');if(i){i.scrollIntoView({block:'center'});i.focus()}},250)}return}
   const cd=e.target.closest('[data-cdel]');if(cd){e.stopPropagation();if(!cd.dataset.sure){cd.dataset.sure=1;cd.textContent='تأكيد الحذف';return}const id=cd.dataset.cdel;comments=comments.filter(c=>c.id!==id);db.doc('memComments/'+id).delete();drawRx();renderMems()}
 },true);
