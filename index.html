@@ -1390,16 +1390,29 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-gift]');if
 
 $('#setBtn').addEventListener('click',drawNtf);
 
-/* auto-update: reload when a newer version of the site is published */
+/* auto-update: reload when a newer version of the site is published.
+   Compares the copy this page was loaded from (browser cache) with the live copy. */
 (()=>{
-  const sig=async()=>{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h};
-  let base=null;sig().then(h=>base=h).catch(()=>{});
-  async function check(){
-    if(document.visibilityState!=='visible'||base===null)return;
-    try{const h=await sig();if(h!==base){if(document.querySelector('dialog[open]')){base=h;return}location.reload()}}catch{}
+  const url=location.origin+location.pathname;
+  const hash=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h};
+  const get=async mode=>hash(await (await fetch(url,{cache:mode})).text());
+  let mine=null,pending=false;
+  const ready=get('force-cache').then(h=>mine=h).catch(()=>{});
+  async function apply(fresh){
+    if(document.querySelector('dialog[open]')){pending=true;return}
+    const k='nasser-upd-'+fresh;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
+    try{await fetch(url,{cache:'reload'})}catch{}
+    location.reload();
   }
+  async function check(){
+    if(document.visibilityState!=='visible')return;
+    await ready;if(mine===null)return;
+    try{const fresh=await get('no-store');if(fresh!==mine)apply(fresh)}catch{}
+  }
+  document.addEventListener('close',()=>{if(pending){pending=false;setTimeout(check,300)}},true);
   document.addEventListener('visibilitychange',check);
-  setInterval(check,30*60e3);
+  setTimeout(check,3000);
+  setInterval(check,15*60e3);
 })();
 
 /* toast */
